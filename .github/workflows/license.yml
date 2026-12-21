@@ -1,0 +1,37 @@
+# Copyright (c) 2026 mitnc-license contributors
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0 (see .github/scripts/check_license.LICENSE.txt)
+name: License policy
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: proposed
+          persist-credentials: false
+      - name: Read the pull request target at its original commit
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Check proposed files with the target branch policy
+        if: github.event_name == 'pull_request'
+        run: |
+          if test -f base/.github/license-policy.json; then
+            python3 -I -B base/.github/scripts/check_license.py --root proposed --baseline base
+          else
+            echo "::warning::First install. Review the workflow, policy, notices and checker before merging."
+          fi
+      - name: Verify license scope, notices and crawler rules
+        working-directory: proposed
+        run: python3 -I -B .github/scripts/check_license.py
